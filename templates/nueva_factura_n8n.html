@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Generador de Facturas IA</title>
+  <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+          animation: { 'fade-in': 'fadeIn 0.4s ease-out' },
+          keyframes: {
+            fadeIn: {
+              '0%': { opacity: '0', transform: 'translateY(10px)' },
+              '100%': { opacity: '1', transform: 'translateY(0)' }
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%),
+        radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%);
+      background-attachment: fixed;
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.7);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    select option { background-color: #0f172a; color: white; }
+  </style>
+</head>
+
+<body class="text-slate-200 min-h-screen flex items-center justify-center p-6">
+
+  <div class="w-full max-w-4xl glass-card rounded-2xl p-8 shadow-2xl animate-fade-in relative">
+
+    <div class="flex justify-between items-center mb-8 border-b border-slate-700 pb-4">
+      <div>
+        <h1 class="text-3xl font-bold text-white flex items-center gap-3">
+          <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Generador Automático
+        </h1>
+        <p class="text-slate-400 text-sm mt-1">Selecciona los datos y n8n creará la factura por ti.</p>
+      </div>
+      <a href="{{ url_for('consultarFacturas') }}" class="text-slate-500 hover:text-white transition flex items-center gap-2">
+        <i class="fa-solid fa-arrow-left"></i> Volver
+      </a>
+    </div>
+
+    <form action="/enviarFacturaN8N" method="POST" class="space-y-8">
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        <!-- 1) Buscador de cliente (fluido) -->
+        <div class="space-y-2">
+          <label class="text-xs text-purple-400 font-bold uppercase tracking-wider">1. Seleccionar Cliente</label>
+
+          <div id="clienteBox" class="relative">
+            <input id="buscarCliente"
+                   type="text"
+                   placeholder="Escribe para buscar empresa..."
+                   autocomplete="off"
+                   class="w-full bg-slate-900 border border-slate-600 rounded-xl p-4 pr-12 text-white focus:border-purple-500 outline-none" />
+
+            <button type="button"
+                    id="btnClearCliente"
+                    class="hidden absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 hover:text-white transition"
+                    title="Limpiar">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div id="listaClientes"
+                 class="absolute left-0 right-0 mt-2 bg-slate-900/90 backdrop-blur border border-slate-700 rounded-xl overflow-hidden max-h-64 overflow-y-auto
+                        opacity-0 invisible scale-95 translate-y-1 pointer-events-none transition duration-150 origin-top">
+              {% for emp in empresas %}
+  <button type="button"
+          class="w-full text-left px-4 py-3 hover:bg-slate-800 transition border-b border-slate-800/60 last:border-b-0"
+          data-id="{{ emp[0] }}"
+          data-nombre="{{ emp[1] }}"
+          onclick="seleccionarCliente(this)">
+    <span class="text-white font-semibold">{{ emp[1] }}</span>
+  </button>
+{% endfor %}
+
+            </div>
+          </div>
+{% if not empresas or empresas|length == 0 %}
+  <div class="mt-4 p-5 rounded-2xl border border-amber-500/25 bg-gradient-to-r from-amber-500/15 to-slate-900/20 backdrop-blur">
+    <div class="flex items-start gap-3">
+      <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0">
+        <i class="fa-solid fa-triangle-exclamation text-amber-400 text-lg"></i>
+      </div>
+
+      <div class="min-w-0">
+        <p class="text-white font-bold text-lg leading-tight">No hay ninguna empresa creada</p>
+        <p class="text-amber-100/80 text-sm">Crea una empresa para poder seleccionar cliente y generar facturas.</p>
+
+        <a href="{{ url_for('añadirCliente') }}"
+           class="mt-4 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold transition shadow-lg shadow-blue-900/20">
+          <i class="fa-solid fa-plus"></i> Crear empresa
+        </a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+          <input type="hidden" id="idClienteSeleccionado" value="">
+          <p class="text-xs text-slate-500">Escribe parte del nombre y selecciona una empresa de la lista.</p>
+        </div>
+
+        <!-- 2) Proyecto -->
+        <div class="space-y-2 opacity-50 pointer-events-none transition-all" id="bloqueProyecto">
+          <label class="text-xs text-blue-400 font-bold uppercase tracking-wider">2. Seleccionar Proyecto</label>
+
+          <div class="relative">
+            <select name="id_proyecto" id="selectProyecto"
+                    onchange="cargarModulos(this.value)"
+                    class="w-full bg-slate-900 border border-slate-600 rounded-xl p-4 pr-12 text-white focus:border-blue-500 outline-none appearance-none cursor-pointer">
+              <option value="">-- Primero elige empresa --</option>
+            </select>
+            <i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"></i>
+          </div>
+
+          <div id="avisoSinProyectos"
+               class="hidden mt-3 p-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-200 text-sm">
+            Esta empresa no tiene proyectos. Crea uno primero o vuelve atrás.
+            <div class="mt-3 flex gap-2">
+              <button type="button"
+                      onclick="history.back()"
+                      class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white transition">
+                Volver atrás
+              </button>
+              <button type="button"
+                      onclick="document.getElementById('buscarCliente').focus()"
+                      class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition">
+                Elegir otra empresa
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3) Módulos -->
+      <div id="bloqueModulos" class="hidden opacity-0 transition-all duration-500">
+        <div class="flex justify-between items-end mb-3 border-b border-slate-700 pb-2">
+          <label class="text-xs text-emerald-400 font-bold uppercase tracking-wider">3. Modulos a Facturar (Seleccione Máximo 3)</label>
+          <span class="text-sm text-slate-300">Total: <span id="totalDisplay" class="text-emerald-400 font-bold text-xl ml-1">0.00 €</span></span>
+        </div>
+
+        <div class="bg-slate-900/50 rounded-xl border border-slate-700 overflow-hidden max-h-[300px] overflow-y-auto">
+          <table class="w-full text-left text-sm text-slate-300">
+            <thead class="bg-slate-800 text-xs uppercase font-bold text-slate-400 sticky top-0">
+              <tr>
+                <th class="px-6 py-3 w-10 text-center"><i class="fa-solid fa-check"></i></th>
+                <th class="px-6 py-3">Concepto</th>
+                <th class="px-6 py-3 text-right">Precio</th>
+              </tr>
+            </thead>
+            <tbody id="tablaModulosBody" class="divide-y divide-slate-700/50"></tbody>
+          </table>
+          <div id="msgVacio" class="hidden p-8 text-center text-slate-500 italic">No hay módulos facturables en este proyecto.</div>
+        </div>
+      </div>
+
+      <div class="pt-6 border-t border-slate-700 flex justify-end">
+        <button type="submit" id="btnEnviar" disabled
+                class="px-8 py-3 rounded-xl bg-slate-700 text-slate-500 font-bold cursor-not-allowed transition shadow-lg flex items-center gap-2">
+          <i class="fa-solid fa-paper-plane"></i> Generar Factura
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Toast límite -->
+  <div id="toastLimite" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="flex items-start gap-3 px-5 py-4 rounded-2xl border border-amber-500/30 bg-slate-900/90 backdrop-blur shadow-2xl">
+      <div class="w-9 h-9 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center">
+        <i class="fa-solid fa-triangle-exclamation text-amber-400"></i>
+      </div>
+
+      <div class="min-w-[220px]">
+        <p class="text-white font-bold leading-tight">Límite alcanzado</p>
+        <p class="text-slate-300 text-sm">Solo puedes seleccionar máximo <span class="text-amber-300 font-semibold">3</span> módulos.</p>
+      </div>
+
+      <button type="button" onclick="ocultarToast()" class="ml-2 text-slate-400 hover:text-white transition">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const MAX_MODULOS = 3;
+
+    // ===== Toast =====
+    let toastTimeout = null;
+
+    function mostrarToastLimite() {
+      const toast = document.getElementById('toastLimite');
+      if (!toast) return;
+      toast.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => ocultarToast(), 2800);
+    }
+
+    function ocultarToast() {
+      const toast = document.getElementById('toastLimite');
+      if (!toast) return;
+      toast.classList.add('hidden');
+    }
+
+    // ===== Buscador clientes (fluido) =====
+    function normalizarTexto(s) {
+      return (s || "")
+        .toString()
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function abrirListaClientes() {
+      const lista = document.getElementById("listaClientes");
+      if (!lista) return;
+      lista.classList.remove("opacity-0","invisible","scale-95","translate-y-1","pointer-events-none");
+      lista.classList.add("opacity-100","visible","scale-100","translate-y-0");
+    }
+
+    function cerrarListaClientes() {
+      const lista = document.getElementById("listaClientes");
+      if (!lista) return;
+      lista.classList.add("opacity-0","invisible","scale-95","translate-y-1","pointer-events-none");
+      lista.classList.remove("opacity-100","visible","scale-100","translate-y-0");
+    }
+
+    function filtrarClientes() {
+      const input = document.getElementById("buscarCliente");
+      const lista = document.getElementById("listaClientes");
+      if (!input || !lista) return;
+
+      const q = normalizarTexto(input.value);
+      const items = lista.querySelectorAll("button[data-id]");
+
+      let algunoVisible = false;
+      items.forEach(btn => {
+        const nombre = normalizarTexto(btn.dataset.nombre);
+        const visible = !q || nombre.includes(q);
+        btn.classList.toggle("hidden", !visible);
+        if (visible) algunoVisible = true;
+      });
+
+      if (algunoVisible) abrirListaClientes();
+      else cerrarListaClientes();
+    }
+
+    function seleccionarCliente(btn) {
+      const id = btn.dataset.id;
+      const nombre = btn.dataset.nombre;
+
+      document.getElementById("buscarCliente").value = nombre;
+      document.getElementById("idClienteSeleccionado").value = id;
+
+      cerrarListaClientes();
+      cargarProyectos(id);
+    }
+
+    function limpiarCliente() {
+      document.getElementById("buscarCliente").value = "";
+      document.getElementById("idClienteSeleccionado").value = "";
+      cerrarListaClientes();
+      cargarProyectos("");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const input = document.getElementById("buscarCliente");
+      const btnClear = document.getElementById("btnClearCliente");
+
+      function toggleClear() {
+        btnClear.classList.toggle("hidden", !input.value);
+      }
+
+      input.addEventListener("input", () => {
+        document.getElementById("idClienteSeleccionado").value = "";
+        filtrarClientes();
+        toggleClear();
+      });
+
+      input.addEventListener("focus", () => {
+        filtrarClientes();
+        toggleClear();
+      });
+
+      btnClear.addEventListener("click", () => {
+        limpiarCliente();
+        input.focus();
+        toggleClear();
+      });
+
+      document.addEventListener("mousedown", (e) => {
+        const box = document.getElementById("clienteBox");
+        if (!box) return;
+        if (!box.contains(e.target)) cerrarListaClientes();
+      });
+
+      toggleClear();
+    });
+
+    // ===== Límite módulos =====
+    function onToggleModulo(chk) {
+      const seleccionados = document.querySelectorAll('input[name="modulos_check"]:checked');
+
+      if (chk.checked && seleccionados.length > MAX_MODULOS) {
+        chk.checked = false;
+        mostrarToastLimite();
+        return;
+      }
+
+      calcularTotal();
+    }
+
+    // 1. Cargar Proyectos al elegir Cliente
+    function cargarProyectos(idCliente) {
+      const bloque = document.getElementById('bloqueProyecto');
+      const select = document.getElementById('selectProyecto');
+      const aviso = document.getElementById('avisoSinProyectos');
+
+      resetearModulos();
+      if (aviso) aviso.classList.add('hidden');
+
+      if(!idCliente) {
+        bloque.classList.add('opacity-50', 'pointer-events-none');
+        select.innerHTML = '<option value="">-- Primero elige empresa --</option>';
+        return;
+      }
+
+      bloque.classList.remove('opacity-50', 'pointer-events-none');
+      select.innerHTML = '<option>Cargando...</option>';
+
+      fetch(`/api/get_proyectos/${idCliente}`)
+        .then(res => res.json())
+        .then(data => {
+          select.innerHTML = '<option value="">-- Elige un Proyecto --</option>';
+
+          if (!Array.isArray(data) || data.length === 0) {
+            select.innerHTML = '<option value="">Sin proyectos</option>';
+            if (aviso) aviso.classList.remove('hidden');
+            return;
+          }
+
+          data.forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.id;
+            opt.text = p.nombre;
+            select.add(opt);
+          });
+        })
+        .catch(() => {
+          select.innerHTML = '<option value="">Error cargando proyectos</option>';
+          if (aviso) aviso.classList.remove('hidden');
+        });
+    }
+
+    // 2. Cargar Módulos al elegir Proyecto
+    function cargarModulos(idProyecto) {
+      const bloque = document.getElementById('bloqueModulos');
+      const tbody = document.getElementById('tablaModulosBody');
+      const msg = document.getElementById('msgVacio');
+
+      document.getElementById('totalDisplay').innerText = "0.00 €";
+      const btn = document.getElementById('btnEnviar');
+      btn.disabled = true;
+      btn.classList.remove('hover:bg-emerald-500', 'transform', 'hover:scale-105');
+      btn.classList.add('cursor-not-allowed');
+      btn.classList.remove('bg-emerald-600');
+      btn.classList.add('bg-slate-700');
+      btn.classList.remove('text-white');
+      btn.classList.add('text-slate-500');
+
+      if(!idProyecto) {
+        bloque.classList.add('hidden', 'opacity-0');
+        return;
+      }
+
+      bloque.classList.remove('hidden');
+      setTimeout(() => bloque.classList.remove('opacity-0'), 50);
+
+      tbody.innerHTML = '<tr><td colspan="3" class="text-center p-4"><i class="fa-solid fa-spinner fa-spin"></i></td></tr>';
+
+      fetch(`/api/get_modulos/${idProyecto}`)
+        .then(res => res.json())
+        .then(data => {
+          tbody.innerHTML = '';
+          if(data.length === 0) {
+            msg.classList.remove('hidden');
+          } else {
+            msg.classList.add('hidden');
+            data.forEach(m => {
+              const tr = document.createElement('tr');
+              tr.className = "hover:bg-slate-800 transition cursor-pointer";
+
+              tr.onclick = (e) => {
+                if(e.target.type !== 'checkbox') {
+                  const chk = tr.querySelector('input');
+                  chk.checked = !chk.checked;
+                  onToggleModulo(chk);
+                }
+              };
+
+              tr.innerHTML = `
+                <td class="px-6 py-4 text-center">
+                  <input type="checkbox" name="modulos_check" value="${m.id}" data-precio="${m.precio}"
+                    class="w-5 h-5 rounded bg-slate-700 border-slate-500 text-emerald-500 focus:ring-emerald-500"
+                    onchange="onToggleModulo(this)">
+                </td>
+                <td class="px-6 py-4 font-medium text-white">${m.nombre}</td>
+                <td class="px-6 py-4 text-right text-emerald-400 font-mono">${m.precio.toFixed(2)} €</td>
+              `;
+              tbody.appendChild(tr);
+            });
+          }
+        });
+    }
+
+    function resetearModulos() {
+      document.getElementById('bloqueModulos').classList.add('hidden', 'opacity-0');
+      document.getElementById('selectProyecto').innerHTML = '<option value="">-- Elige un Proyecto --</option>';
+      document.getElementById('totalDisplay').innerText = "0.00 €";
+
+      const btn = document.getElementById('btnEnviar');
+      btn.disabled = true;
+      btn.classList.remove('hover:bg-emerald-500', 'transform', 'hover:scale-105');
+      btn.classList.add('cursor-not-allowed');
+      btn.classList.remove('bg-emerald-600');
+      btn.classList.add('bg-slate-700');
+      btn.classList.remove('text-white');
+      btn.classList.add('text-slate-500');
+    }
+
+    function calcularTotal() {
+      const checks = document.querySelectorAll('input[name="modulos_check"]:checked');
+      let total = 0;
+      checks.forEach(c => total += parseFloat(c.dataset.precio));
+      document.getElementById('totalDisplay').innerText =
+        total.toLocaleString('es-ES', {minimumFractionDigits: 2}) + " €";
+
+      const btn = document.getElementById('btnEnviar');
+      if(checks.length > 0) {
+        btn.disabled = false;
+        btn.classList.replace('bg-slate-700', 'bg-emerald-600');
+        btn.classList.replace('text-slate-500', 'text-white');
+        btn.classList.remove('cursor-not-allowed');
+        btn.classList.add('hover:bg-emerald-500', 'transform', 'hover:scale-105');
+      } else {
+        btn.disabled = true;
+        btn.classList.replace('bg-emerald-600', 'bg-slate-700');
+        btn.classList.replace('text-white', 'text-slate-500');
+        btn.classList.add('cursor-not-allowed');
+        btn.classList.remove('hover:bg-emerald-500', 'transform', 'hover:scale-105');
+      }
+    }
+  </script>
+</body>
+</html>

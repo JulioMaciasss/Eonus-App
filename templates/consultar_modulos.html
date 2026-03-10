@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Módulos - {{ nombre_proyecto }}</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- Flatpickr (mismo estilo que “Añadir Módulo”) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-dark.css') }}">
+    <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr-es.js') }}"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    animation: { 'fade-in': 'fadeIn 0.4s ease-out' },
+                    keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-tech {
+            background-color: #0f172a;
+            background-image:
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.5) 0, transparent 50%);
+            background-attachment: fixed;
+        }
+
+        .input-modal {
+            background-color: rgba(15, 23, 42, 0.8);
+            border: 1px solid #475569;
+            color: white;
+            border-radius: 0.5rem;
+            padding: 0.5rem 1rem;
+            width: 100%;
+        }
+
+        textarea { resize: none; }
+
+        select.input-modal {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+            padding-right: 2.5rem;
+            cursor: pointer;
+        }
+
+        /* Estilos personalizados para el calendario Flatpickr (igual que “Añadir Módulo”) */
+        .flatpickr-calendar.dark {
+            background: #1e293b !important;
+            border: 1px solid #334155 !important;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important;
+        }
+        .flatpickr-day.selected {
+            background: #2563eb !important;
+            border-color: #2563eb !important;
+        }
+    </style>
+</head>
+
+<body class="bg-tech text-white min-h-screen p-6">
+
+    <nav class="max-w-6xl mx-auto flex justify-between items-center mb-8 border-b border-slate-700 pb-4">
+        <div>
+            <div class="flex items-center gap-3 mb-2">
+                <a href="{{ url_for('home') }}" class="text-slate-500 hover:text-blue-400 transition">
+                    <i class="fa-solid fa-house text-xl"></i>
+                </a>
+                <span class="text-slate-600">/</span>
+                <a href="{{ url_for('consultarProyectos', id_cliente=id_cliente) }}" class="text-slate-400 hover:text-white text-sm font-semibold">
+                    Volver al Proyecto
+                </a>
+            </div>
+            <h1 class="text-2xl font-bold text-emerald-400">
+                Módulos de: <span class="text-white">{{ nombre_proyecto }}</span>
+            </h1>
+        </div>
+
+        <div class="flex gap-3">
+            <button onclick="abrirGestorGlobal()" class="bg-slate-700 hover:bg-blue-600 text-white px-5 py-3 rounded-xl font-bold shadow-lg transition border border-slate-600 flex items-center gap-2">
+                <i class="fa-solid fa-list-check"></i> Catálogo Global
+            </button>
+
+            <a href="{{ url_for('anadirModuloProyecto', id_proyecto=id_proyecto) }}" class="bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-3 rounded-xl font-bold shadow-lg transition transform hover:scale-105 flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Añadir Módulo
+            </a>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto mb-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="p-4 rounded-lg shadow-lg flex items-center mb-2 {{ 'bg-emerald-900/50 text-emerald-200 border border-emerald-800' if category == 'success' else 'bg-red-900/50 text-red-200 border border-red-800' }} animate-fade-in">
+                  <span class="font-bold mr-2">{{ '¡Éxito!' if category == 'success' else 'Error:' }}</span> {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% if modulos %}
+            {% for m in modulos %}
+            <div class="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 shadow-xl relative hover:border-emerald-500/50 transition group flex flex-col h-full">
+
+                <div class="mb-4">
+                    <div class="flex justify-between items-start mb-1">
+                        <h3 class="text-lg font-bold text-white leading-tight">{{ m.nombre_modulo }}</h3>
+                    </div>
+                    <p class="text-xs text-slate-400 h-10 overflow-hidden" title="{{ m.descripcion }}">{{ m.descripcion }}</p>
+                </div>
+
+                <div class="space-y-2 text-sm text-slate-300 mb-6 border-t border-slate-700/50 pt-3 mt-auto">
+                    <p><i class="fa-solid fa-calendar-day mr-2 text-emerald-500"></i> Inicio: <span class="text-white">{{ m.inicio_str }}</span></p>
+                    <p><i class="fa-solid fa-calendar-check mr-2 text-emerald-500"></i> Fin: <span class="text-white">{{ m.fin_str if m.fin_str else '---' }}</span></p>
+                    <p><i class="fa-solid fa-euro-sign mr-2 text-emerald-500"></i> Coste: <span class="font-bold text-emerald-400">{{ m.coste }} €</span></p>
+                </div>
+
+                <div class="flex gap-2">
+                    <button
+                        type="button"
+                        data-id_asignacion="{{ m.id_asignacion }}"
+                        data-start="{{ m.inicio_str }}"
+                        data-end="{{ m.fin_str }}"
+                        data-coste="{{ m.coste }}"
+                        onclick="abrirEditarAsignacion(this)"
+                        class="flex-1 bg-slate-700 hover:bg-emerald-600 text-white py-2 rounded-lg transition text-sm font-semibold border border-slate-600">
+                        <i class="fa-solid fa-pen"></i> Editar Módulo
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="abrirDesvincular('{{ m.id_asignacion }}', '{{ m.nombre_modulo|e }}')"
+                        class="flex-none bg-slate-700 hover:bg-red-600 text-white px-4 py-2 rounded-lg transition border border-slate-600"
+                        title="Quitar de este proyecto">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-span-full text-center py-20 text-slate-500 bg-slate-800/20 rounded-2xl border border-slate-700 border-dashed">
+                <i class="fa-solid fa-cubes text-4xl mb-4 opacity-50"></i>
+                <p class="text-lg">Este proyecto no tiene módulos asignados.</p>
+                <p class="text-sm">¡Añade uno nuevo arriba a la derecha!</p>
+            </div>
+        {% endif %}
+    </main>
+
+    <!-- MODAL: GESTOR GLOBAL -->
+    <div id="modalGestorGlobal" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-blue-500/50 rounded-2xl w-full max-w-lg p-6 relative animate-fade-in shadow-2xl shadow-blue-900/20">
+
+            <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-4">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-database text-blue-400"></i> Catálogo de Módulos
+                </h3>
+                <button type="button" onclick="cerrarModales()" class="text-slate-400 hover:text-white transition">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-800/50 p-4 rounded-xl mb-6 border border-slate-700">
+                <label class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2 block">Seleccionar para Editar</label>
+                <div class="flex gap-2">
+                    <select id="selectorModuloGlobal" onchange="cargarModuloSeleccionado()" class="input-modal flex-1">
+                        <option value="" selected>-- Crear Nuevo --</option>
+                        {% for mod in catalogo_global %}
+                            <option value="{{ mod[0] }}" data-desc="{{ mod[2] }}">{{ mod[1] }}</option>
+                        {% endfor %}
+                    </select>
+                    <button onclick="modoCrearNuevo()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 rounded-lg border border-emerald-500 transition" title="Limpiar / Nuevo">
+                        <i class="fa-solid fa-plus"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="formGestor" method="POST" action="">
+                <input type="hidden" name="id_proyecto_ref" value="{{ id_proyecto }}">
+
+                <div class="flex justify-between items-center mb-2">
+                    <span id="labelAccion" class="text-xs font-bold uppercase tracking-wider text-blue-400">Modo: Crear Nuevo</span>
+                    <span id="idIndicador" class="text-xs text-slate-500"></span>
+                </div>
+
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <input type="text" name="nombre_modulo_nuevo" id="gestor_nombre" class="input-modal border-l-4 border-l-blue-500" placeholder="Nombre del Módulo (Ej: Backend)" required>
+                    </div>
+                    <div>
+                        <textarea name="descripcion_nueva" id="gestor_desc" rows="3" class="input-modal" placeholder="Descripción..."></textarea>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 pt-4 border-t border-slate-700">
+                    <button type="button" id="btnBorrarGlobal" onclick="confirmarBorradoGlobal()" class="hidden bg-red-900/30 hover:bg-red-900/80 text-red-200 border border-red-800/50 px-4 py-2 rounded-lg transition">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    <div class="flex-1"></div>
+                    <button type="submit" id="btnGuardarGlobal" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition">
+                        Guardar Nuevo
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+
+    <!-- MODAL: CONFIRMACIÓN BORRADO GLOBAL -->
+    <div id="modalBorradoGlobal" class="fixed inset-0 bg-black/90 hidden z-60 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-red-950/90 border border-red-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in text-center shadow-2xl">
+            <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500">
+                <i class="fa-solid fa-radiation text-3xl text-red-500"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">¿Eliminar del Sistema?</h3>
+            <p class="text-red-200 text-sm mb-6">
+                Se borrará este módulo de <b>TODOS los proyectos</b> activos.<br>Esta acción es irreversible.
+            </p>
+            <form id="formBorrarReal" method="POST" action="">
+                <input type="hidden" name="id_proyecto_ref" value="{{ id_proyecto }}">
+                <div class="flex gap-3">
+                    <button type="button" onclick="cerrarModales()" class="w-1/2 bg-slate-900 text-white py-2 rounded-lg">Cancelar</button>
+                    <button type="submit" class="w-1/2 bg-red-600 hover:bg-red-500 text-white py-2 rounded-lg font-bold">Borrar Todo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalEditar" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+    <div class="bg-slate-900 border border-slate-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in shadow-2xl">
+        <h3 class="text-xl font-bold mb-4 text-white border-b border-slate-700 pb-2">Editar Asignación</h3>
+
+        <form id="formEditar" method="POST" action="">
+
+            <input type="hidden" name="id_proyecto_ref" value="{{ id_proyecto }}">
+
+            <div class="space-y-4">
+
+                <div>
+                    <label class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1 block">Fecha Inicio</label>
+                    <div class="relative">
+                        <input type="text" name="startDate" id="edit_start" class="input-modal datepicker pr-10" required placeholder="Seleccionar...">
+                        <button type="button" onclick="limpiarFecha(this)"
+                                class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1 block">Fecha Fin</label>
+                    <div class="relative">
+                        <input type="text" name="endDate" id="edit_end" class="input-modal datepicker pr-10" placeholder="Seleccionar...">
+                        <button type="button" onclick="limpiarFecha(this)"
+                                class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs text-slate-400 font-bold uppercase tracking-wider mb-1 block">Coste Variable (€)</label>
+                    <input type="number" step="0.01" name="coste_variable" id="edit_coste" class="input-modal">
+                </div>
+
+            </div>
+
+            <div class="flex gap-3 mt-6 pt-4 border-t border-slate-700">
+                <button type="button" onclick="cerrarModales()" class="w-1/2 bg-slate-800 hover:bg-slate-700 text-white py-2 rounded-lg border border-slate-700 transition">
+                    Cancelar
+                </button>
+                <button type="submit" class="w-1/2 bg-emerald-600 hover:bg-emerald-500 text-white py-2 rounded-lg font-bold shadow-lg shadow-emerald-900/20 transition">
+                    Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+    <!-- MODAL: DESVINCULAR -->
+    <div id="modalDesvincular" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in text-center shadow-2xl">
+            <div class="w-16 h-16 bg-slate-700/50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-600">
+                <i class="fa-solid fa-link-slash text-3xl text-slate-300"></i>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-2">¿Quitar del Proyecto?</h3>
+            <p class="text-slate-400 text-sm mb-6">
+                El módulo <span id="nombreDesvincular" class="text-white font-bold"></span> dejará de estar asignado a este proyecto.
+            </p>
+
+            <form id="formDesvincular" method="POST" action="">
+                <div class="flex gap-3">
+                    <button type="button" onclick="cerrarModales()" class="w-1/2 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg border border-slate-700 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="w-1/2 bg-slate-600 hover:bg-slate-500 text-white py-2.5 rounded-lg font-bold shadow-lg transition">
+                        Sí, Quitar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Inicializar Flatpickr (mismo config que “Añadir Módulo”)
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr(".datepicker", {
+                locale: "es",
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "j F, Y",
+                theme: "dark",
+                allowInput: true
+            });
+        });
+
+        // Limpiar fecha con la X
+        function limpiarFecha(btn) {
+            const wrapper = btn.closest('.relative');
+            const input = wrapper.querySelector('input.datepicker');
+            if (input && input._flatpickr) input._flatpickr.clear();
+        }
+
+        // --- GESTOR GLOBAL ---
+        let currentGlobalId = null;
+
+        function abrirGestorGlobal() {
+            modoCrearNuevo();
+            document.getElementById('modalGestorGlobal').classList.remove('hidden');
+        }
+
+        function cargarModuloSeleccionado() {
+            const select = document.getElementById('selectorModuloGlobal');
+            const id = select.value;
+
+            if (!id) {
+                modoCrearNuevo();
+                return;
+            }
+
+            const selectedOption = select.options[select.selectedIndex];
+            const nombre = selectedOption.text;
+            const desc = selectedOption.getAttribute('data-desc');
+
+            // MODO EDICIÓN
+            currentGlobalId = id;
+            document.getElementById('labelAccion').textContent = "Modo: Editando existente";
+            document.getElementById('labelAccion').className = "text-xs font-bold uppercase tracking-wider text-orange-400";
+            document.getElementById('idIndicador').textContent = "ID: " + id;
+
+            const inputNombre = document.getElementById('gestor_nombre');
+            inputNombre.value = nombre;
+            inputNombre.name = "nombre_modulo"; // Backend espera este nombre para UPDATE
+
+            const inputDesc = document.getElementById('gestor_desc');
+            inputDesc.value = desc;
+            inputDesc.name = "descripcion";
+
+            document.getElementById('formGestor').action = "/editarCatalogoModulo/" + id;
+            document.getElementById('btnBorrarGlobal').classList.remove('hidden');
+            document.getElementById('btnGuardarGlobal').textContent = "Guardar Cambios";
+            document.getElementById('btnGuardarGlobal').className = "bg-orange-600 hover:bg-orange-500 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition";
+        }
+
+        function modoCrearNuevo() {
+            currentGlobalId = null;
+            document.getElementById('selectorModuloGlobal').value = "";
+            document.getElementById('labelAccion').textContent = "Modo: Crear Nuevo";
+            document.getElementById('labelAccion').className = "text-xs font-bold uppercase tracking-wider text-emerald-400";
+            document.getElementById('idIndicador').textContent = "";
+
+            const inputNombre = document.getElementById('gestor_nombre');
+            inputNombre.value = "";
+            inputNombre.name = "nombre_modulo_nuevo"; // Backend espera este nombre para INSERT
+
+            const inputDesc = document.getElementById('gestor_desc');
+            inputDesc.value = "";
+            inputDesc.name = "descripcion_nueva";
+
+            document.getElementById('formGestor').action = "/crearModuloGeneral/{{ id_proyecto }}";
+            document.getElementById('btnBorrarGlobal').classList.add('hidden');
+            document.getElementById('btnGuardarGlobal').textContent = "Crear Módulo";
+            document.getElementById('btnGuardarGlobal').className = "bg-emerald-600 hover:bg-emerald-500 text-white px-6 py-2 rounded-lg font-bold shadow-lg transition";
+        }
+
+        function confirmarBorradoGlobal() {
+            if (!currentGlobalId) return;
+            document.getElementById('modalGestorGlobal').classList.add('hidden');
+            document.getElementById('formBorrarReal').action = "/eliminarModuloGlobal/" + currentGlobalId;
+            document.getElementById('modalBorradoGlobal').classList.remove('hidden');
+        }
+
+        // --- ASIGNACIONES LOCALES ---
+        function abrirEditarAsignacion(btn) {
+            const idAsignacion = btn.dataset.id_asignacion;
+            document.getElementById('formEditar').action = "/editarModuloProyecto/" + idAsignacion;
+
+            const startInput = document.getElementById('edit_start');
+            const endInput = document.getElementById('edit_end');
+
+            // Setear fechas usando Flatpickr para que también actualice el altInput
+            if (startInput && startInput._flatpickr) startInput._flatpickr.setDate(btn.dataset.start || "", true, "Y-m-d");
+            else if (startInput) startInput.value = btn.dataset.start || "";
+
+            if (endInput && endInput._flatpickr) endInput._flatpickr.setDate(btn.dataset.end || "", true, "Y-m-d");
+            else if (endInput) endInput.value = btn.dataset.end || "";
+
+            document.getElementById('edit_coste').value = btn.dataset.coste || "";
+            document.getElementById('modalEditar').classList.remove('hidden');
+        }
+
+        function abrirDesvincular(idAsignacion, nombre) {
+            document.getElementById('formDesvincular').action = "/eliminarModuloProyecto/" + idAsignacion;
+            document.getElementById('nombreDesvincular').textContent = nombre;
+            document.getElementById('modalDesvincular').classList.remove('hidden');
+        }
+
+        function cerrarModales() {
+            document.getElementById('modalGestorGlobal').classList.add('hidden');
+            document.getElementById('modalBorradoGlobal').classList.add('hidden');
+            document.getElementById('modalEditar').classList.add('hidden');
+            document.getElementById('modalDesvincular').classList.add('hidden');
+        }
+    </script>
+
+</body>
+</html>

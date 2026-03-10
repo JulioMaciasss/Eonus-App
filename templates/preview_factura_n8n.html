@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Previsualizar Factura</title>
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] }, animation: { 'fade-in': 'fadeIn 0.4s ease-out' } } } }
+    </script>
+    <style>
+        body { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%); background-attachment: fixed; }
+        .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col items-center justify-center p-6">
+
+    <div class="w-full max-w-5xl glass-card rounded-2xl p-6 shadow-2xl animate-fade-in flex flex-col md:flex-row gap-6 h-[85vh]">
+
+        <div class="flex-1 bg-slate-800 rounded-xl overflow-hidden border border-slate-700 shadow-inner relative">
+            <embed src="{{ url_for('static', filename='uploads/temp/' + datos.archivo_temp) }}" type="application/pdf" width="100%" height="100%">
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none z-0 opacity-10">
+                <i class="fa-solid fa-file-pdf text-9xl"></i>
+            </div>
+        </div>
+
+        <div class="w-full md:w-80 flex flex-col justify-between">
+            <div>
+                <h2 class="text-2xl font-bold text-white mb-2">Revisar Factura</h2>
+                <p class="text-slate-400 text-sm mb-6">El documento ha sido generado por n8n. Revisa los datos antes de guardarlo en el sistema.</p>
+
+                <div class="space-y-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700/50">
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Cliente</p>
+                        <p class="text-white font-medium">{{ datos.cliente }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Referencia</p>
+                        <p class="text-white font-mono text-sm">{{ datos.ref }}</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 uppercase font-bold">Fecha</p>
+                        <p class="text-white">{{ datos.fecha }}</p>
+                    </div>
+                    <div class="pt-2 border-t border-slate-700 mt-2">
+                        <p class="text-xs text-emerald-400 uppercase font-bold">Total a Ingresar</p>
+                        <p class="text-2xl text-white font-bold">{{ "%.2f"|format(datos.total|float) }} €</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="space-y-3 mt-6">
+                <form action="/confirmarFacturaN8N" method="POST">
+                    <input type="hidden" name="id_proyecto" value="{{ datos.id_proyecto }}">
+                    <input type="hidden" name="archivo_temp" value="{{ datos.archivo_temp }}">
+                    <input type="hidden" name="ref" value="{{ datos.ref }}">
+                    <input type="hidden" name="fecha" value="{{ datos.fecha }}">
+                    <input type="hidden" name="total" value="{{ datos.total }}">
+
+                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-4 rounded-xl font-bold shadow-lg shadow-emerald-900/20 transition transform hover:scale-[1.02] flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-check-circle"></i> Confirmar y Guardar
+                    </button>
+                </form>
+
+                <form action="/descartarFacturaN8N" method="POST">
+                    <input type="hidden" name="archivo_temp" value="{{ datos.archivo_temp }}">
+                    <button type="submit" class="w-full bg-slate-700 hover:bg-red-600/80 text-slate-300 hover:text-white py-3 rounded-xl font-semibold border border-slate-600 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-trash"></i> Descartar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

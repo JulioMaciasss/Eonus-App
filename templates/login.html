@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión - Eonus Tech</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    animation: { 'fade-in-up': 'fadeInUp 0.6s ease-out', 'fade-in': 'fadeIn 0.4s ease-out' },
+                    keyframes: {
+                        fadeInUp: { '0%': { opacity: '0', transform: 'translateY(20px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+                        fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%); background-attachment: fixed; }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .input-modern {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid #334155;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .input-modern:focus {
+            border-color: #3b82f6;
+            background: rgba(15, 23, 42, 0.8);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-md animate-fade-in-up relative">
+
+        <div class="absolute top-0 -left-4 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl -z-10 animate-pulse"></div>
+        <div class="absolute bottom-0 -right-4 w-72 h-72 bg-purple-600/10 rounded-full blur-3xl -z-10 animate-pulse" style="animation-delay: 1s;"></div>
+
+        <div class="mb-4">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="p-4 mb-4 rounded-xl flex items-center gap-3 text-sm {{ 'bg-emerald-500/10 border border-emerald-500/20 text-emerald-400' if category == 'success' else 'bg-red-500/10 border border-red-500/20 text-red-400' }} animate-fade-in backdrop-blur-md">
+                      <i class="fa-solid {{ 'fa-circle-check' if category == 'success' else 'fa-circle-exclamation' }}"></i>
+                      <span>{{ message }}</span>
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="text-center mb-8">
+            <div class="inline-block p-4 rounded-full bg-slate-800/30 mb-4 border border-slate-700/50 backdrop-blur-sm">
+                <img src="{{ url_for('static', filename='imagenes/logo_empresa.png') }}"
+                     alt="Eonus Tech"
+                     class="h-12 w-auto object-contain">
+            </div>
+            <h2 class="text-3xl font-bold text-white tracking-tight">Bienvenido</h2>
+            <p class="text-slate-400 mt-2 text-sm">Accede a tu panel de gestión empresarial.</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-8 relative overflow-hidden">
+
+            <form action="{{ url_for('login') }}" method="POST">
+                <div class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Usuario</label>
+                        <div class="relative group">
+                            <span class="absolute left-3 top-3 text-slate-500 group-focus-within:text-blue-400 transition-colors">
+                                <i class="fa-solid fa-user"></i>
+                            </span>
+                            <input type="text" name="nombre_usu" required
+                                   class="input-modern w-full rounded-xl py-3 pl-10 pr-4 placeholder-slate-600 text-sm"
+                                   placeholder="Tu nombre de usuario">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Contraseña</label>
+                        <div class="relative group">
+                            <span class="absolute left-3 top-3 text-slate-500 group-focus-within:text-blue-400 transition-colors">
+                                <i class="fa-solid fa-lock"></i>
+                            </span>
+                            <input type="password" name="password_hash" id="passwordInput" required
+                                   class="input-modern w-full rounded-xl py-3 pl-10 pr-12 placeholder-slate-600 text-sm"
+                                   placeholder="••••••••">
+                            <button type="button" onclick="togglePassword()"
+                                    class="absolute right-3 top-3 text-slate-500 hover:text-white transition-colors cursor-pointer focus:outline-none p-1">
+                                <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-2">
+                        <button type="submit"
+                                class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-blue-900/20 transition-all transform hover:-translate-y-0.5 active:translate-y-0 flex justify-center items-center gap-2">
+                            <span>Iniciar Sesión</span>
+                            <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-slate-700/50 text-center">
+                <p class="text-slate-400 text-sm mb-3">¿Aún no tienes cuenta?</p>
+                <a href="{{ url_for('register') }}" class="inline-flex items-center gap-2 text-blue-400 hover:text-blue-300 font-semibold text-sm transition-colors group">
+                    Crear una cuenta nueva <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                </a>
+            </div>
+        </div>
+
+        <p class="text-center text-slate-600 text-xs mt-8 font-medium">
+            &copy; 2025 Eonus Tech Systems.
+        </p>
+    </div>
+
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('passwordInput');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+    </script>
+</body>
+</html>

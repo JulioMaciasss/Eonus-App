@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyectos - {{ nombre_cliente }}</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-dark.css') }}">
+    <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr-es.js') }}"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    animation: { 'fade-in': 'fadeIn 0.5s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%); background-attachment: fixed; }
+
+        .glass-nav { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.7) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+        .glass-card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        .input-modern { background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; color: white; border-radius: 0.5rem; padding: 0.6rem 1rem; width: 100%; transition: all 0.2s; }
+        .input-modern:focus { border-color: #3b82f6; outline: none; ring: 2px solid rgba(59, 130, 246, 0.2); }
+
+        /* Estilos Flatpickr */
+        .flatpickr-calendar.dark { background: #1e293b !important; border: 1px solid #334155 !important; box-shadow: 0 10px 25px rgba(0,0,0,0.5) !important; }
+        .flatpickr-day.selected { background: #2563eb !important; border-color: #2563eb !important; }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col">
+
+    <nav class="glass-nav sticky top-0 z-50 w-full">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div>
+                <div class="flex items-center gap-2 text-sm text-slate-400 mb-1">
+                    <a href="{{ url_for('home') }}" class="hover:text-blue-400 transition"><i class="fa-solid fa-house"></i></a>
+                    <span>/</span>
+                    <a href="{{ url_for('consultarClientes') }}" class="hover:text-white transition">Clientes</a>
+                    <span>/</span>
+                    <span class="text-blue-400">Proyectos</span>
+                </div>
+                <h1 class="text-3xl font-bold text-white tracking-tight">Proyectos de <span class="text-blue-400">{{ nombre_cliente }}</span></h1>
+            </div>
+
+            <a href="{{ url_for('añadirProyecto', id_cliente=id_cliente) }}"
+               class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-lg font-bold shadow-lg shadow-blue-900/20 transition transform hover:scale-105 flex items-center gap-2">
+                <i class="fa-solid fa-plus"></i> Nuevo Proyecto
+            </a>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-6 mt-6 w-full">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="p-4 rounded-xl shadow-lg flex items-center mb-3 animate-fade-in border {{ 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' if category == 'success' else 'bg-red-500/10 border-red-500/20 text-red-400' }}">
+                    <i class="fa-solid {{ 'fa-circle-check' if category == 'success' else 'fa-circle-exclamation' }} text-lg mr-3"></i>
+                    <span class="font-medium">{{ message }}</span>
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mt-8 pb-10 w-full">
+        {% if proyectos %}
+            {% for p in proyectos %}
+            <div class="glass-card rounded-2xl p-6 relative group flex flex-col h-full animate-fade-in">
+
+                <div class="flex justify-between items-start mb-4">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600/20 to-indigo-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+
+                    {% if p.estado == 1 %}
+                        <span class="bg-slate-700/50 text-slate-300 text-xs font-bold px-3 py-1 rounded-full border border-slate-600">Sin Empezar</span>
+                    {% elif p.estado == 2 %}
+                        <span class="bg-blue-500/20 text-blue-400 text-xs font-bold px-3 py-1 rounded-full border border-blue-500/30 flex items-center gap-1.5">
+                            <span class="relative flex h-2 w-2">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                            </span>
+                            En Proceso
+                        </span>
+                    {% elif p.estado == 3 %}
+                        <span class="bg-emerald-500/20 text-emerald-400 text-xs font-bold px-3 py-1 rounded-full border border-emerald-500/30 flex items-center gap-1">
+                            <i class="fa-solid fa-check"></i> Hecho
+                        </span>
+                    {% endif %}
+                </div>
+
+                <h3 class="text-xl font-bold text-white mb-2 truncate" title="{{ p.tipoProyecto }}">{{ p.tipoProyecto }}</h3>
+                <p class="text-sm text-slate-400 mb-4">Gestión y desarrollo</p>
+
+                <div class="bg-slate-800/40 rounded-xl p-4 border border-slate-700/50 mb-6 space-y-3">
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-500"><i class="fa-regular fa-calendar mr-2"></i>Inicio</span>
+                        <span class="text-slate-200 font-mono">{{ p.f_inicio_str }}</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-500"><i class="fa-regular fa-calendar-check mr-2"></i>Fin Est.</span>
+                        <span class="text-slate-200 font-mono">{{ p.f_fin_str or '---' }}</span>
+                    </div>
+                    <div class="border-t border-slate-700/50 pt-2 flex justify-between items-center">
+                        <span class="text-slate-500 text-sm"><i class="fa-regular fa-clock mr-2"></i>Dedicación</span>
+                        <span class="bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded text-xs font-bold">{{ p.horas_dedicadas }}h</span>
+                    </div>
+                </div>
+
+                <div class="mt-auto flex flex-col gap-2">
+                    <a href="{{ url_for('consultarModulos', id_proyecto=p.idproyectos) }}"
+                       class="w-full bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-lg text-sm font-semibold transition text-center border border-slate-600 mb-1 flex items-center justify-center gap-2 group-hover:bg-blue-600 group-hover:border-blue-500">
+                        <i class="fa-solid fa-layer-group"></i> Gestionar Módulos
+                    </a>
+
+                    <div class="flex gap-2">
+                        <button onclick="abrirEditar('{{ p.idproyectos }}', '{{ p.tipoProyecto }}', '{{ p.estado }}', '{{ p.f_inicio_str }}', '{{ p.f_fin_str }}', '{{ p.horas_dedicadas }}')"
+                                class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-lg text-xs font-medium transition border border-slate-700 flex items-center justify-center gap-1">
+                            <i class="fa-solid fa-pen"></i> Editar
+                        </button>
+                        <button onclick="abrirModalBorrar('{{ p.idproyectos }}', '{{ p.tipoProyecto }}')"
+                                class="w-10 bg-slate-800 hover:bg-red-900/50 hover:text-red-400 hover:border-red-800 text-slate-400 py-2 rounded-lg transition border border-slate-700 flex items-center justify-center">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="col-span-full py-20 text-center text-slate-500 bg-slate-800/20 rounded-2xl border border-slate-700 border-dashed">
+                <i class="fa-regular fa-folder-open text-4xl mb-4 opacity-50"></i>
+                <p>Este cliente no tiene proyectos aún.</p>
+                <a href="{{ url_for('añadirProyecto', id_cliente=id_cliente) }}" class="text-blue-400 hover:text-blue-300 text-sm mt-2 inline-block font-semibold">Crear el primero &rarr;</a>
+            </div>
+        {% endif %}
+    </main>
+
+    <div id="modalEditar" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg p-6 relative shadow-2xl">
+            <div class="flex justify-between mb-6 border-b border-slate-800 pb-4">
+                <h3 class="text-xl font-bold text-white">Editar Proyecto</h3>
+                <button onclick="document.getElementById('modalEditar').classList.add('hidden')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="formEditProject" method="POST" action="">
+                <input type="hidden" name="id_cliente_ref" value="{{ id_cliente }}">
+                <input type="hidden" name="origin" value="cliente">
+
+                <div class="space-y-4">
+                    <div><label class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Nombre</label><input type="text" name="tipoProyecto" id="edit_tipo" class="input-modern" required></div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Estado</label>
+                            <select name="estado" id="edit_estado" class="input-modern bg-slate-800 appearance-none">
+                                <option value="1">⚪ Sin Empezar</option>
+                                <option value="2">🔵 En Proceso</option>
+                                <option value="3">🟢 Hecho</option>
+                            </select>
+                        </div>
+                        <div><label class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Horas</label><input type="number" name="horas_dedicadas" id="edit_horas" class="input-modern" min="0"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Inicio</label>
+                            <div class="relative">
+                                <input type="text" name="fecha_inicio" id="edit_inicio" class="input-modern datepicker pr-10" required>
+                                <button type="button" onclick="limpiarFecha(this)" class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Fin</label>
+                            <div class="relative">
+                                <input type="text" name="fecha_fin" id="edit_fin" class="input-modern datepicker pr-10">
+                                <button type="button" onclick="limpiarFecha(this)" class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10"><i class="fa-solid fa-xmark"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-8 pt-4 border-t border-slate-800">
+                    <button type="button" onclick="document.getElementById('modalEditar').classList.add('hidden')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg transition">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-bold shadow-lg transition">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalBorrar" class="fixed inset-0 bg-black/90 hidden z-50 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-red-950/80 border border-red-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in text-center shadow-2xl shadow-red-900/50">
+            <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/50">
+                <i class="fa-solid fa-triangle-exclamation text-3xl text-red-500"></i>
+            </div>
+
+            <h3 class="text-2xl font-bold text-white mb-2">¿Eliminar Proyecto?</h3>
+
+            <div class="bg-red-900/30 p-4 rounded-xl border border-red-800 mb-6 text-left">
+                <p class="text-red-200 text-sm mb-2">Estás a punto de borrar el proyecto: <br><span id="nombreBorrar" class="font-bold text-white text-lg"></span></p>
+                <ul class="text-red-300 text-xs list-disc pl-4 space-y-1">
+                    <li>Se borrará el proyecto permanentemente.</li>
+                    <li><b>ATENCIÓN:</b> Se borrarán todos los <b>Módulos asignados</b> y sus datos asociados a este proyecto.</li>
+                </ul>
+            </div>
+
+            <form id="formBorrarDefinitivo" method="POST" action="">
+                <div class="flex gap-3">
+                    <button type="button" onclick="document.getElementById('modalBorrar').classList.add('hidden')" class="w-1/2 bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl border border-slate-700 transition">Cancelar</button>
+                    <button type="submit" class="w-1/2 bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-red-900/40 transition">Sí, Eliminar Todo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function abrirEditar(id, tipo, estado, inicio, fin, horas) {
+            document.getElementById('formEditProject').action = "/edit_project/" + id;
+            document.getElementById('edit_tipo').value = tipo;
+            document.getElementById('edit_estado').value = estado;
+
+            const inicioInput = document.getElementById('edit_inicio');
+            const finInput = document.getElementById('edit_fin');
+
+            if(inicioInput._flatpickr) inicioInput._flatpickr.setDate(inicio);
+            else inicioInput.value = inicio;
+
+            if(finInput._flatpickr) finInput._flatpickr.setDate(fin);
+            else finInput.value = fin;
+
+            document.getElementById('edit_horas').value = horas || 0;
+            document.getElementById('modalEditar').classList.remove('hidden');
+        }
+
+        function abrirModalBorrar(id, nombre) {
+            document.getElementById('nombreBorrar').textContent = nombre;
+            document.getElementById('formBorrarDefinitivo').action = "/delete_project/" + id;
+            document.getElementById('modalBorrar').classList.remove('hidden');
+        }
+
+        function limpiarFecha(btn) {
+            const wrapper = btn.closest('.relative');
+            const input = wrapper.querySelector('input.datepicker');
+            if (input && input._flatpickr) input._flatpickr.clear();
+        }
+
+        window.onclick = function(event) {
+            if (event.target == document.getElementById('modalEditar')) document.getElementById('modalEditar').classList.add('hidden');
+            if (event.target == document.getElementById('modalBorrar')) document.getElementById('modalBorrar').classList.add('hidden');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr(".datepicker", {
+                locale: "es",
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "j F, Y",
+                theme: "dark",
+                allowInput: true
+            });
+        });
+    </script>
+</body>
+</html>

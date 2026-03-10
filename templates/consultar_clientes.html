@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consultar Clientes - Eonus Tech</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-dark.css') }}">
+    <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr-es.js') }}"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    animation: { 'fade-in': 'fadeIn 0.5s ease-out forwards' },
+                    keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%); background-attachment: fixed; font-size: 15px; }
+        .glass-nav { background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-panel { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+        .glass-card { background: linear-gradient(180deg, rgba(30, 41, 59, 0.7) 0%, rgba(15, 23, 42, 0.7) 100%); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.4); }
+        .input-modern { background: rgba(15, 23, 42, 0.6); border: 1px solid #334155; color: white; border-radius: 0.5rem; padding: 0.6rem 1rem; width: 100%; transition: all 0.2s; }
+        .input-modern:focus { border-color: #3b82f6; outline: none; ring: 2px solid rgba(59, 130, 246, 0.2); }
+        .select-hero { background-color: rgba(30, 41, 59, 0.6); border: 1px solid #475569; font-size: 1.1rem; padding: 1rem; border-radius: 0.75rem; color: white; width: 100%; transition: all 0.3s; cursor: pointer; }
+        .select-hero:hover, .select-hero:focus { border-color: #3b82f6; background-color: rgba(30, 41, 59, 0.9); box-shadow: 0 0 15px rgba(59, 130, 246, 0.2); }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col font-sans">
+
+    <nav class="glass-nav sticky top-0 z-50 w-full">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="{{ url_for('home') }}" class="text-slate-400 hover:text-white flex items-center gap-2 transition group">
+                <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center border border-slate-700 group-hover:border-slate-500 transition"><i class="fa-solid fa-arrow-left text-sm"></i></div>
+                <span class="font-medium text-sm">Volver al Panel</span>
+            </a>
+            <h1 class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="bg-blue-500/10 text-blue-400 px-2 py-1 rounded text-xs uppercase tracking-wider border border-blue-500/20">CRM</span> Gestión de Clientes
+            </h1>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6 max-w-7xl relative z-0">
+
+        <div class="mb-6">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                <div class="p-4 rounded-xl shadow-lg flex items-center mb-3 animate-fade-in border {{ 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' if category == 'success' else 'bg-red-500/10 border-red-500/20 text-red-400' }}">
+                    <i class="fa-solid {{ 'fa-circle-check' if category == 'success' else 'fa-circle-exclamation' }} text-lg mr-3"></i>
+                    <span class="font-medium">{{ message }}</span>
+                </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="glass-panel p-6 rounded-2xl mb-8">
+            <div class="flex items-center gap-2 mb-4 text-blue-400 font-semibold text-xs uppercase tracking-widest"><i class="fa-solid fa-filter"></i> Filtros de Búsqueda</div>
+            <form method="GET" action="{{ url_for('consultarClientes') }}" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-4">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Comunidad Autónoma</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-map-location-dot absolute left-3 top-3 text-slate-500"></i>
+                        <select name="ca" class="input-modern pl-9 cursor-pointer appearance-none bg-slate-800">
+                            <option value="">Todas las Comunidades</option>
+                            {% for comunidad in comunidades_filtro %}
+                                <option value="{{ comunidad }}" {{ 'selected' if filtros.ca == comunidad else '' }}>{{ comunidad }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Registrado Desde</label>
+                    <div class="relative">
+                        <input type="text" name="desde" value="{{ filtros.desde }}" class="input-modern datepicker pr-10" placeholder="Seleccionar fecha...">
+                        <button type="button" onclick="limpiarFecha(this)" class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block text-xs font-medium text-slate-400 mb-1.5">Hasta</label>
+                    <div class="relative">
+                        <input type="text" name="hasta" value="{{ filtros.hasta }}" class="input-modern datepicker pr-10" placeholder="Seleccionar fecha...">
+                        <button type="button" onclick="limpiarFecha(this)" class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div class="md:col-span-2 flex gap-2">
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2.5 rounded-lg transition shadow-lg flex items-center justify-center gap-2"><i class="fa-solid fa-magnifying-glass"></i></button>
+                    <a href="{{ url_for('consultarClientes') }}" class="px-4 bg-slate-700 hover:bg-slate-600 rounded-lg text-white transition border border-slate-600 flex items-center justify-center" title="Limpiar Filtros"><i class="fa-solid fa-rotate-left"></i></a>
+                </div>
+            </form>
+        </div>
+
+        <div class="mb-10">
+            <div class="flex justify-between items-end mb-3">
+                <label class="text-sm text-slate-400 font-semibold uppercase tracking-wider">Resultados Disponibles</label>
+                <span class="text-xs text-slate-500">{{ clientes|length }} empresas encontradas</span>
+            </div>
+
+            <div class="flex gap-4 items-center">
+                <div class="relative flex-1 group">
+
+    <div class="w-full">
+        <!-- WRAPPER para poder meter la X dentro del input -->
+        <div class="relative w-full">
+            <input id="buscarCliente"
+                   type="text"
+                   class="select-hero pl-6 pr-12 text-lg"
+                   placeholder="Escribe para buscar empresa..."
+                   autocomplete="off">
+
+            <!-- Botón limpiar (X) -->
+            <button type="button"
+                    id="btnClearBuscar"
+                    class="absolute right-12 top-1/2 -translate-y-1/2 hidden text-slate-400 hover:text-white transition"
+                    title="Borrar búsqueda">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div id="listaClientes"
+             class="mt-4 max-h-72 overflow-auto rounded-xl border border-slate-700 bg-slate-950/30 hidden">
+            {% if clientes %}
+              {% for c in clientes %}
+                <button type="button"
+                        class="w-full text-left px-4 py-3 hover:bg-slate-800/60 transition border-b border-slate-800 last:border-b-0"
+                        data-id="{{ c.idclientes }}"
+                        data-nombre="{{ c.nombre_fiscal }}"
+                        data-comercial="{{ c.nombre_cliente }}"
+                        data-cif="{{ c.cif }}"
+                        data-direccion="{{ c.direccion }}"
+                        data-sector="{{ c.sector }}"
+                        data-tamano="{{ c.tamano_empresa }}"
+                        data-email="{{ c.email_empresa }}"
+                        data-ca="{{ c.CA }}"
+                        data-cp="{{ c.CP }}"
+                        data-fecha="{{ c.fecha_str }}"
+                        onclick="seleccionarCliente(this)">
+                    <div class="font-semibold text-white">
+                        {{ c.nombre_fiscal }}{% if c.nombre_cliente %} <span class="text-slate-400 font-normal">({{ c.nombre_cliente }})</span>{% endif %}
+                    </div>
+                </button>
+              {% endfor %}
+            {% else %}
+  <div class="px-5 py-5 text-slate-300">
+    <div class="flex items-start gap-3">
+      <div class="mt-0.5 text-blue-400">
+        <i class="fa-solid fa-circle-info"></i>
+      </div>
+
+      <div class="flex-1">
+        <p class="font-semibold text-white">No hay empresas creadas</p>
+        <p class="text-slate-400 text-sm mt-1">
+          Crea tu primera empresa para empezar a gestionar proyectos.
+        </p>
+
+        <a href="{{ url_for('añadirCliente') }}"
+           class="inline-flex items-center gap-2 mt-4 bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 px-4 rounded-lg transition shadow-lg border border-blue-500/40">
+          <i class="fa-solid fa-plus"></i>
+          Crear empresa
+        </a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+        </div>
+    </div>
+
+    <!-- Chevron decorativo -->
+    <div class="absolute inset-y-0 right-0 flex items-center px-4 pointer-events-none text-slate-500">
+        <i class="fa-solid fa-chevron-down"></i>
+    </div>
+</div>
+
+
+                <a href="{{ url_for('añadirCliente') }}" class="flex items-center justify-center w-14 h-14 bg-blue-600 hover:bg-blue-500 rounded-xl shadow-lg shadow-blue-900/30 transition-all transform hover:scale-105 border border-blue-500">
+                    <i class="fa-solid fa-plus text-xl font-bold text-white"></i>
+                </a>
+            </div>
+        </div>
+
+        <div id="fichaCliente" class="hidden animate-fade-in glass-card rounded-2xl p-0 overflow-hidden relative border border-slate-700/50">
+
+            <div class="h-40 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 border-b border-slate-700/50 relative">
+                <div class="absolute top-0 right-0 p-6 flex gap-2 z-10">
+                    <button onclick="abrirModalEdicion()" class="bg-slate-800/60 hover:bg-blue-600 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 transition text-sm font-medium backdrop-blur-md flex items-center gap-2">
+                        <i class="fa-solid fa-pencil"></i> Editar
+                    </button>
+                    <button onclick="abrirModalBorrar()" class="bg-slate-800/60 hover:bg-red-600 text-slate-300 hover:text-white px-3 py-1.5 rounded-lg border border-slate-700 transition text-sm font-medium backdrop-blur-md flex items-center gap-2">
+                        <i class="fa-solid fa-trash-can"></i> Borrar
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-8 pb-8">
+                <div class="-mt-16 relative z-10">
+
+                    <div class="flex items-end gap-5 mb-8">
+                        <div class="w-28 h-28 rounded-2xl bg-slate-800 border-4 border-[#0f172a] shadow-2xl flex items-center justify-center text-4xl text-blue-500 relative z-10 shrink-0">
+                            <i class="fa-regular fa-building"></i>
+                        </div>
+                        <div class="mb-2">
+                            <h2 class="text-3xl font-bold text-white leading-none mb-1" id="d-nombre">Nombre Fiscal</h2>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <p class="text-blue-400 text-lg font-medium" id="d-comercial">Nombre Comercial</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+                        <div class="bg-slate-800/40 rounded-xl p-6 border border-slate-700/50 hover:border-slate-600 transition flex flex-col h-full">
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-5 flex items-center gap-2 pb-3 border-b border-slate-700/50">
+                                <i class="fa-solid fa-file-invoice"></i> Información Fiscal
+                            </h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">CIF / NIF</label>
+                                    <p class="text-white font-mono text-base tracking-wide" id="d-cif">-</p>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="text-xs text-slate-400 block mb-1">Sector</label>
+                                        <p class="text-slate-200 text-sm" id="d-sector">-</p>
+                                    </div>
+                                    <div>
+                                        <label class="text-xs text-slate-400 block mb-1">Tamaño</label>
+                                        <span id="d-tamano-badge" class="inline-flex items-center text-xs bg-slate-700 text-slate-300 px-2 py-1 rounded border border-slate-600">
+                                            <i class="fa-solid fa-expand mr-1.5 text-slate-400"></i><span id="d-tamano-text">-</span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">Fecha Alta</label>
+                                    <span class="text-emerald-400 text-sm font-medium bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20 inline-block" id="d-fecha">-</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-800/40 rounded-xl p-6 border border-slate-700/50 hover:border-slate-600 transition flex flex-col h-full">
+                            <h3 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-5 flex items-center gap-2 pb-3 border-b border-slate-700/50">
+                                <i class="fa-solid fa-location-dot"></i> Ubicación y Contacto
+                            </h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">Email Corporativo</label>
+                                    <a href="#" class="text-blue-400 hover:text-blue-300 transition flex items-center gap-2 truncate text-sm" id="d-email-link">
+                                        <i class="fa-regular fa-envelope"></i> <span id="d-email">-</span>
+                                    </a>
+                                </div>
+                                <div>
+                                    <label class="text-xs text-slate-400 block mb-1">Dirección Postal</label>
+                                    <p class="text-slate-300 text-sm leading-relaxed">
+                                        <span id="d-direccion" class="text-white font-medium">-</span><br>
+                                        <span class="text-slate-500 text-xs mt-1 block flex items-center gap-2">
+                                            <span class="bg-slate-900 px-1.5 py-0.5 rounded font-mono" id="d-cp"></span>
+                                            <span id="d-ca"></span>
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-gradient-to-br from-blue-900/20 to-slate-800/40 rounded-xl p-6 border border-slate-700/50 hover:border-blue-500/30 transition flex flex-col justify-center items-center text-center h-full relative overflow-hidden group">
+                            <div class="absolute inset-0 bg-blue-600/5 opacity-0 group-hover:opacity-100 transition duration-500"></div>
+
+                            <div class="relative z-10 w-full">
+                                <div class="w-12 h-12 bg-blue-600/20 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-400 border border-blue-500/30">
+                                    <i class="fa-solid fa-diagram-project text-xl"></i>
+                                </div>
+                                <h4 class="text-white font-bold mb-1">Proyectos Activos</h4>
+                                <p class="text-slate-400 text-xs mb-6">Gestionar módulos y horas asignadas</p>
+
+                                <button id="btnProyectos" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-blue-900/20 transition-all transform hover:-translate-y-1 flex items-center justify-center gap-2 group">
+                                    <span>Ver Proyectos</span>
+                                    <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="modalEdicion" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-3xl animate-fade-in relative max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="flex justify-between items-center p-6 border-b border-slate-800 sticky top-0 bg-slate-900 z-10">
+                <h3 class="text-xl font-bold text-white">Editar Cliente</h3>
+                <button onclick="cerrarModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form id="formEditar" method="POST" action="" class="p-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="md:col-span-2"><h4 class="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">Datos Generales</h4></div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">Nombre Comercial</label><input type="text" name="nombre_cliente" id="edit_nombre_cliente" class="input-modern"></div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">Nombre Fiscal</label><input type="text" name="nombre_fiscal" id="edit_nombre_fiscal" required class="input-modern bg-slate-800/50"></div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">CIF</label><input type="text" name="cif" id="edit_cif" required class="input-modern font-mono"></div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">Email</label><input type="email" name="email_empresa" id="edit_email" required class="input-modern"></div>
+
+                <div class="md:col-span-2 mt-2"><h4 class="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">Ubicación</h4></div>
+                <div class="md:col-span-2"><label class="text-xs font-medium text-slate-400 mb-1 block">Dirección</label><input type="text" name="direccion" id="edit_direccion" required class="input-modern"></div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">Código Postal</label><input type="text" name="CP" id="edit_cp" class="input-modern"></div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 mb-1 block">Comunidad Autónoma</label>
+                    <select name="CA" id="edit_ca" class="input-modern bg-slate-800 appearance-none">
+                        <option value="" disabled selected>-- Seleccionar --</option>
+                        {% for comunidad in comunidades %}
+                            <option value="{{ comunidad }}">{{ comunidad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="md:col-span-2 mt-2"><h4 class="text-blue-400 text-xs font-bold uppercase tracking-wider mb-3">Otros Detalles</h4></div>
+                <div>
+                    <label class="text-xs font-medium text-slate-400 mb-1 block">Fecha de Alta</label>
+                    <div class="relative">
+                        <input type="text" name="fecha_alta" id="edit_fecha" class="input-modern datepicker pr-10" placeholder="Seleccionar fecha...">
+                        <button type="button" onclick="limpiarFecha(this)" class="absolute right-3 top-2.5 text-slate-500 hover:text-white transition cursor-pointer z-10"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                </div>
+                <div><label class="text-xs font-medium text-slate-400 mb-1 block">Sector</label><input type="text" name="sector" id="edit_sector" required class="input-modern"></div>
+
+                <div>
+                    <label class="text-xs font-medium text-slate-400 mb-1 block">Tamaño Empresa</label>
+                    <select name="tamano_empresa" id="edit_tamano" class="input-modern bg-slate-800 appearance-none" required>
+                        <option value="Pequeña">Pequeña</option>
+                        <option value="Mediana">Mediana</option>
+                        <option value="Grande">Grande</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-2 flex gap-3 mt-6 pt-4 border-t border-slate-800">
+                    <button type="button" onclick="cerrarModal()" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white py-2.5 rounded-lg transition border border-slate-700">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 rounded-lg font-bold transition shadow-lg">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalBorrar" class="fixed inset-0 bg-black/90 hidden z-50 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-red-950/80 border border-red-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in text-center shadow-2xl shadow-red-900/50">
+            <div class="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-500/50">
+                <i class="fa-solid fa-building-circle-xmark text-3xl text-red-500"></i>
+            </div>
+
+            <h3 class="text-2xl font-bold text-white mb-2">¿Eliminar Cliente?</h3>
+
+            <div class="bg-red-900/30 p-4 rounded-xl border border-red-800 mb-6 text-left">
+                <p class="text-red-200 text-sm mb-2">Vas a eliminar: <span id="nombreBorrar" class="font-bold text-white block text-lg mt-1"></span></p>
+                <div class="text-red-300 text-xs mt-3 border-t border-red-800 pt-3">
+                    <p class="font-bold mb-1"><i class="fa-solid fa-radiation mr-1"></i> EFECTO EN CADENA:</p>
+                    <ul class="list-disc pl-4 space-y-1">
+                        <li>Se borrarán todos sus <b>Proyectos</b>.</li>
+                        <li>Se borrarán todos los <b>Módulos</b> asignados a esos proyectos.</li>
+                        <li>Esta acción es irreversible.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <form id="formBorrarDefinitivo" method="POST" action="">
+                <div class="flex gap-3">
+                    <button type="button" onclick="cerrarModalBorrar()" class="w-1/2 bg-slate-900 hover:bg-slate-800 text-white py-3 rounded-xl border border-slate-700 transition">Cancelar</button>
+                    <button type="submit" class="w-1/2 bg-red-600 hover:bg-red-500 text-white py-3 rounded-xl font-bold shadow-lg shadow-red-900/40 transition">Eliminar Todo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    let currentData = {};
+    let currentId = null;
+
+    function normalizarTexto(s) {
+        return (s || "")
+            .toString()
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+    }
+
+    function filtrarClientes() {
+        const input = document.getElementById("buscarCliente");
+        const lista = document.getElementById("listaClientes");
+        if (!input || !lista) return;
+
+        const q = normalizarTexto(input.value);
+        const items = lista.querySelectorAll("button[data-id]");
+
+        lista.classList.remove("hidden");
+
+        items.forEach(btn => {
+            const nombre = normalizarTexto(btn.getAttribute("data-nombre"));
+            const comercial = normalizarTexto(btn.getAttribute("data-comercial"));
+            const match = !q || nombre.includes(q) || comercial.includes(q);
+            btn.classList.toggle("hidden", !match);
+        });
+    }
+
+    function seleccionarCliente(btn) {
+        currentData = btn.dataset;
+        currentId = btn.dataset.id;
+
+        const input = document.getElementById("buscarCliente");
+        if (input) {
+            const texto = currentData.nombre + (currentData.comercial ? " (" + currentData.comercial + ")" : "");
+            input.value = texto;
+        }
+
+        const lista = document.getElementById("listaClientes");
+        if (lista) lista.classList.add("hidden");
+
+        // Actualizar visibilidad de la X al seleccionar
+        const btnClear = document.getElementById("btnClearBuscar");
+        if (btnClear && input) btnClear.classList.toggle("hidden", !input.value);
+
+        mostrarFichaManual();
+    }
+
+    function mostrarFichaManual() {
+        document.getElementById('d-nombre').textContent = currentData.nombre || 'Sin nombre';
+        document.getElementById('d-comercial').textContent = currentData.comercial || '---';
+        document.getElementById('d-cif').textContent = currentData.cif || '-';
+        document.getElementById('d-email').textContent = currentData.email || '-';
+        document.getElementById('d-email-link').href = currentData.email ? 'mailto:' + currentData.email : '#';
+        document.getElementById('d-direccion').textContent = currentData.direccion || '-';
+        document.getElementById('d-sector').textContent = currentData.sector || '-';
+        document.getElementById('d-cp').textContent = currentData.cp || '';
+        document.getElementById('d-ca').textContent = currentData.ca || '';
+        document.getElementById('d-fecha').textContent = currentData.fecha || '-';
+        document.getElementById('d-tamano-text').textContent = currentData.tamano || 'N/A';
+
+        const btn = document.getElementById('btnProyectos');
+        btn.onclick = function() { window.location.href = "/consultarProyectos/" + currentId; };
+
+        document.getElementById('fichaCliente').classList.remove('hidden');
+    }
+
+    function abrirModalEdicion() {
+        if(!currentId) return;
+        document.getElementById('edit_nombre_cliente').value = currentData.comercial || "";
+        document.getElementById('edit_nombre_fiscal').value = currentData.nombre || "";
+        document.getElementById('edit_cif').value = currentData.cif || "";
+        document.getElementById('edit_sector').value = currentData.sector || "";
+        document.getElementById('edit_email').value = currentData.email || "";
+        document.getElementById('edit_direccion').value = currentData.direccion || "";
+        document.getElementById('edit_tamano').value = currentData.tamano || "Pequeña";
+        document.getElementById('edit_cp').value = currentData.cp || "";
+        document.getElementById('edit_ca').value = currentData.ca || "";
+        document.getElementById('edit_fecha').value = currentData.fecha || "";
+
+        const dateInput = document.getElementById('edit_fecha');
+        if(dateInput._flatpickr && currentData.fecha) dateInput._flatpickr.setDate(currentData.fecha);
+
+        const formEditar = document.getElementById('formEditar');
+        formEditar.action = "/edit_client/" + currentId;
+        document.getElementById('modalEdicion').classList.remove('hidden');
+    }
+
+    function cerrarModal() {
+        document.getElementById('modalEdicion').classList.add('hidden');
+    }
+
+    function abrirModalBorrar() {
+        if(!currentId) return;
+        document.getElementById('nombreBorrar').textContent = currentData.nombre || "";
+        document.getElementById('formBorrarDefinitivo').action = "/delete_client/" + currentId;
+        document.getElementById('modalBorrar').classList.remove('hidden');
+    }
+
+    function cerrarModalBorrar() {
+        document.getElementById('modalBorrar').classList.add('hidden');
+    }
+
+    function limpiarFecha(btn) {
+        const wrapper = btn.closest('.relative');
+        const input = wrapper.querySelector('input.datepicker');
+        if (input && input._flatpickr) input._flatpickr.clear();
+    }
+
+    window.onclick = function(event) {
+        if (event.target == document.getElementById('modalEdicion')) cerrarModal();
+        if (event.target == document.getElementById('modalBorrar')) cerrarModalBorrar();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        flatpickr(".datepicker", {
+            locale: "es",
+            dateFormat: "Y-m-d",
+            altInput: true,
+            altFormat: "j F, Y",
+            theme: "dark",
+            allowInput: true
+        });
+
+        const inputCli = document.getElementById("buscarCliente");
+        const listaCli = document.getElementById("listaClientes");
+        const btnClear = document.getElementById("btnClearBuscar");
+
+        function toggleClearBtn() {
+            if (!btnClear || !inputCli) return;
+            btnClear.classList.toggle("hidden", !inputCli.value);
+        }
+
+        if (inputCli && listaCli) {
+
+            inputCli.addEventListener("input", () => {
+                filtrarClientes();
+                toggleClearBtn();
+            });
+
+            inputCli.addEventListener("focus", () => {
+                listaCli.classList.remove("hidden");
+                filtrarClientes();
+                toggleClearBtn();
+            });
+
+            if (btnClear) {
+                btnClear.addEventListener("click", () => {
+                    inputCli.value = "";
+                    inputCli.focus();
+                    toggleClearBtn();
+                    listaCli.classList.remove("hidden");
+                    filtrarClientes();
+                });
+            }
+
+            document.addEventListener("click", (e) => {
+                const clickEnClear = btnClear && (e.target === btnClear || btnClear.contains(e.target));
+                if (clickEnClear) return;
+
+                if (!listaCli.contains(e.target) && e.target !== inputCli) {
+                    listaCli.classList.add("hidden");
+                }
+            });
+
+            toggleClearBtn();
+        }
+    });
+</script>
+</body>
+</html>

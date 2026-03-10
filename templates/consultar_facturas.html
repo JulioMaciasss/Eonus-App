@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Facturas</title>
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-dark.css') }}">
+    <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr-es.js') }}"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-in': 'fadeIn 0.4s ease-out' }, keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } } } } }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-tech { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.5) 0, transparent 50%); background-attachment: fixed; }
+        .input-tech { background-color: rgba(30, 41, 59, 0.8); border: 1px solid #475569; color: white; border-radius: 0.5rem; padding: 0.5rem; width: 100%; }
+        .card-stat { background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(71, 85, 105, 0.5); backdrop-filter: blur(4px); }
+        .flatpickr-calendar { z-index: 9999 !important; }
+
+        /* Opcional: que se note que es clicable cuando flatpickr lo deja readonly */
+        .flatpickr-input[readonly] { cursor: pointer; }
+    </style>
+</head>
+<body class="bg-tech text-white min-h-screen p-6">
+
+    <nav class="max-w-7xl mx-auto flex justify-between items-center mb-8 border-b border-slate-700 pb-4">
+        <div class="flex items-center gap-4">
+            <a href="{{ url_for('home') }}" class="text-slate-500 hover:text-blue-400 transition"><i class="fa-solid fa-house text-xl"></i></a>
+            <h1 class="text-2xl font-bold text-white">Libro de <span class="text-blue-400">Facturas</span></h1>
+        </div>
+
+        <div class="flex gap-3">
+            <a href="{{ url_for('nuevaFacturaN8N') }}"
+               class="bg-purple-600 hover:bg-purple-500 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-purple-900/20 transition flex items-center gap-2 transform hover:scale-105 border border-purple-500">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Facturar Proyecto (n8n)
+            </a>
+
+            <a href="{{ url_for('anadirFactura') }}"
+               class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-blue-900/20 transition flex items-center gap-2 transform hover:scale-105">
+                <i class="fa-solid fa-plus"></i> Nueva Manual
+            </a>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto mb-6">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="p-4 rounded-lg shadow-lg flex items-center mb-2 {{ 'bg-emerald-900/50 text-emerald-200 border border-emerald-800' if category == 'success' else 'bg-red-900/50 text-red-200 border border-red-800' }} animate-fade-in">
+                  <span class="font-bold mr-2">{{ 'Notificación:' }}</span> {{ message }}
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+    </div>
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div class="card-stat rounded-2xl p-6 relative overflow-hidden group">
+            <p class="text-slate-400 text-sm font-bold uppercase">Ingresos</p>
+            <h2 class="text-3xl font-bold text-emerald-400 mt-2">{{ "%.2f"|format(totales.ingresos) }} €</h2>
+        </div>
+        <div class="card-stat rounded-2xl p-6 relative overflow-hidden group">
+            <p class="text-slate-400 text-sm font-bold uppercase">Gastos</p>
+            <h2 class="text-3xl font-bold text-red-400 mt-2">{{ "%.2f"|format(totales.gastos) }} €</h2>
+        </div>
+        <div class="card-stat rounded-2xl p-6 relative overflow-hidden group border-t-4 {{ 'border-emerald-500' if totales.balance >= 0 else 'border-red-500' }}">
+            <p class="text-slate-400 text-sm font-bold uppercase">Balance Neto</p>
+            <h2 class="text-3xl font-bold {{ 'text-white' if totales.balance >= 0 else 'text-red-300' }} mt-2">{{ "%.2f"|format(totales.balance) }} €</h2>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto bg-slate-800/50 border border-slate-700 rounded-2xl p-4 mb-6">
+        <form method="GET" action="{{ url_for('consultarFacturas') }}" class="flex flex-wrap gap-4 items-end">
+            <div class="flex-1 min-w-[150px]">
+                <label class="text-xs text-slate-400 font-bold uppercase block mb-1">Tipo</label>
+                <select name="tipo" class="input-tech">
+                    <option value="">Todos</option>
+                    <option value="1" {{ 'selected' if filtros.get('tipo') == '1' }}>Ingresos</option>
+                    <option value="0" {{ 'selected' if filtros.get('tipo') == '0' }}>Gastos</option>
+                </select>
+            </div>
+            <div class="flex-1 min-w-[200px]">
+                <label class="text-xs text-slate-400 font-bold uppercase block mb-1">Empresa</label>
+                <select name="empresa" class="input-tech">
+                    <option value="">Todas las Empresas</option>
+                    {% for emp in empresas %}
+                        <option value="{{ emp[0] }}" {{ 'selected' if filtros.get('empresa') and filtros.get('empresa')|int == emp[0] }}>{{ emp[1] }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- CAMBIO: type="text" + class datepicker -->
+            <div class="flex-1 min-w-[130px]">
+                <label class="text-xs text-slate-400 font-bold uppercase block mb-1">Desde</label>
+                <input type="text"
+                       name="desde"
+                       value="{{ filtros.get('desde', '') }}"
+                       class="input-tech datepicker"
+                       placeholder="Seleccionar fecha...">
+            </div>
+
+            <!-- CAMBIO: type="text" + class datepicker -->
+            <div class="flex-1 min-w-[130px]">
+                <label class="text-xs text-slate-400 font-bold uppercase block mb-1">Hasta</label>
+                <input type="text"
+                       name="hasta"
+                       value="{{ filtros.get('hasta', '') }}"
+                       class="input-tech datepicker"
+                       placeholder="Seleccionar fecha...">
+            </div>
+
+            <button type="submit" class="bg-slate-700 hover:bg-slate-600 text-white px-6 py-2 rounded-lg font-bold border border-slate-600 transition h-[42px]">Filtrar</button>
+
+            {% if filtros.get('tipo') or filtros.get('empresa') or filtros.get('desde') %}
+                <a href="{{ url_for('consultarFacturas') }}" class="text-slate-400 hover:text-white text-sm underline pb-3">Limpiar</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <div class="max-w-7xl mx-auto mb-10">
+        {% if facturas %}
+        <div class="overflow-hidden rounded-2xl border border-slate-700 shadow-xl">
+            <table class="w-full text-left text-sm text-slate-300">
+                <thead class="bg-slate-900/80 text-xs uppercase font-bold text-slate-400">
+                    <tr>
+                        <th class="px-6 py-4">Fecha</th>
+                        <th class="px-6 py-4">Concepto</th>
+                        <th class="px-6 py-4">Asignado a</th>
+                        <th class="px-6 py-4 text-right">Importe</th>
+                        <th class="px-6 py-4 text-center">PDF</th>
+                        <th class="px-6 py-4 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-700 bg-slate-800/30">
+                    {% for f in facturas %}
+                    <tr class="hover:bg-slate-700/30 transition">
+                        <td class="px-6 py-4 font-mono text-slate-400">{{ f.fecha_str }}</td>
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-white">{{ f.ref }}</div>
+                            <div class="text-xs text-slate-400">{{ f.concepto }}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% if f.cliente %}
+                                <div class="text-blue-300 font-semibold"><i class="fa-regular fa-building mr-1"></i> {{ f.cliente }}</div>
+                                <div class="text-xs text-slate-500">{{ f.proyecto }}</div>
+                            {% else %}
+                                <span class="text-slate-600 italic">-- General --</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 font-bold text-right whitespace-nowrap">
+                            <span class="{{ 'text-emerald-400' if f.tipo == 1 else 'text-red-400' }}">
+                                {{ '+' if f.tipo == 1 else '-' }} {{ f.precio }} €
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if f.pdf %}
+                                <a href="{{ url_for('static', filename='uploads/facturas/' + f.pdf) }}" target="_blank" class="text-red-400 hover:text-red-300"><i class="fa-regular fa-file-pdf text-xl"></i></a>
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex justify-end gap-2">
+                                <button type="button"
+                                    onclick="abrirModalEditar(this)"
+                                    data-id="{{ f.id }}"
+                                    data-ref="{{ f.ref }}"
+                                    data-concepto="{{ f.concepto }}"
+                                    data-precio="{{ f.precio }}"
+                                    data-fecha="{{ f.fecha_str }}"
+                                    data-tipo="{{ f.tipo }}"
+                                    data-idproyecto="{{ f.id_cliente }}"
+                                    class="text-slate-400 hover:text-blue-400 transition" title="Editar">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+
+                                <button onclick="confirmarEliminar('{{ f.id }}', '{{ f.ref }}')" class="text-slate-400 hover:text-red-500 transition" title="Eliminar">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="text-center py-20 text-slate-500 bg-slate-800/20 rounded-2xl border border-slate-700 border-dashed">
+                <i class="fa-solid fa-file-invoice-dollar text-4xl mb-4 opacity-50"></i>
+                <p class="text-lg">No se han encontrado facturas.</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div id="modalEditar" class="fixed inset-0 bg-black/80 hidden z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+        <div class="bg-slate-900 border border-slate-600 rounded-2xl w-full max-w-lg p-6 relative animate-fade-in shadow-2xl">
+            <h3 class="text-xl font-bold mb-4 text-white border-b border-slate-700 pb-2">Editar Factura</h3>
+
+            <form id="formEditar" method="POST" action="" enctype="multipart/form-data">
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="tipo" value="1" id="edit_tipo_1" class="peer hidden">
+                            <div class="bg-slate-800 border border-slate-600 text-center py-2 rounded-lg peer-checked:bg-emerald-600 peer-checked:text-white transition text-slate-400 text-sm font-bold">INGRESO</div>
+                        </label>
+                        <label class="cursor-pointer relative">
+                            <input type="radio" name="tipo" value="0" id="edit_tipo_0" class="peer hidden">
+                            <div class="bg-slate-800 border border-slate-600 text-center py-2 rounded-lg peer-checked:bg-red-600 peer-checked:text-white transition text-slate-400 text-sm font-bold">GASTO</div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Referencia</label>
+                            <input type="text" name="num_refFactura" id="edit_ref" class="input-tech" required>
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Fecha</label>
+                            <input type="text" name="fecha_emision" id="edit_fecha" class="input-tech datepicker" required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Concepto</label>
+                        <input type="text" name="concepto_Fact" id="edit_concepto" class="input-tech">
+                    </div>
+
+                    <div>
+                         <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Proyecto / Cliente</label>
+                         <select name="idproyecto" id="edit_proyecto" class="input-tech">
+                             <option value="">-- General (Sin Proyecto) --</option>
+                             {% for p in proyectos %}
+                                <option value="{{ p[0] }}">{{ p[2] }} - {{ p[1] }}</option>
+                             {% endfor %}
+                         </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Importe (€)</label>
+                            <input type="number" step="0.01" name="precio_total" id="edit_precio" class="input-tech font-bold text-white">
+                        </div>
+                        <div>
+                            <label class="text-xs text-slate-400 font-bold uppercase mb-1 block">Cambiar PDF</label>
+                            <input type="file" name="archivo_pdf" class="text-xs text-slate-400">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex gap-3 mt-6 pt-4 border-t border-slate-700">
+                    <button type="button" onclick="document.getElementById('modalEditar').classList.add('hidden')" class="w-1/2 bg-slate-800 text-white py-2 rounded-lg border border-slate-700">Cancelar</button>
+                    <button type="submit" class="w-1/2 bg-blue-600 hover:bg-blue-500 text-white py-2 rounded-lg font-bold">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="modalEliminar" class="fixed inset-0 bg-black/90 hidden z-50 flex items-center justify-center p-4 backdrop-blur-md">
+        <div class="bg-red-950/90 border border-red-600 rounded-2xl w-full max-w-md p-6 relative animate-fade-in text-center shadow-2xl">
+            <h3 class="text-xl font-bold text-white mb-2">¿Eliminar Factura?</h3>
+            <p class="text-red-200 text-sm mb-6">Vas a eliminar la factura <b id="refEliminar"></b>.</p>
+            <form id="formEliminar" method="POST" action="">
+                <div class="flex gap-3">
+                    <button type="button" onclick="document.getElementById('modalEliminar').classList.add('hidden')" class="w-1/2 bg-slate-900 text-white py-2 rounded-lg">Cancelar</button>
+                    <button type="submit" class="w-1/2 bg-red-600 hover:bg-red-500 text-white py-2 rounded-lg font-bold">Sí, Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr(".datepicker", {
+                locale: "es",
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "j F, Y",
+                allowInput: true
+            });
+        });
+
+        function abrirModalEditar(btn) {
+            const id = btn.dataset.id;
+            const ref = btn.dataset.ref;
+            const concepto = btn.dataset.concepto;
+            const precio = btn.dataset.precio;
+            const fecha = btn.dataset.fecha;
+            const tipo = btn.dataset.tipo;
+            const idproyecto = btn.dataset.idproyecto;
+
+            document.getElementById('formEditar').action = "/editarFactura/" + id;
+            document.getElementById('edit_ref').value = ref;
+            document.getElementById('edit_concepto').value = concepto;
+            document.getElementById('edit_precio').value = precio;
+
+            const fechaInput = document.getElementById('edit_fecha');
+            fechaInput.value = fecha;
+            if(fechaInput._flatpickr) fechaInput._flatpickr.setDate(fecha);
+
+            if(tipo == "1") document.getElementById('edit_tipo_1').checked = true;
+            else document.getElementById('edit_tipo_0').checked = true;
+
+            document.getElementById('edit_proyecto').value = idproyecto;
+
+            document.getElementById('modalEditar').classList.remove('hidden');
+        }
+
+        function confirmarEliminar(id, ref) {
+            document.getElementById('formEliminar').action = "/eliminarFactura/" + id;
+            document.getElementById('refEliminar').textContent = ref;
+            document.getElementById('modalEliminar').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

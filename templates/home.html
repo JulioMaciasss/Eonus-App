@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Principal - Eonus Tech</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] },
+                    // Animación solo de opacidad para que no "salte" la página
+                    animation: { 'fade-in': 'fadeIn 0.3s ease-out forwards' },
+                    keyframes: {
+                        fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.3) 0, transparent 50%); background-attachment: fixed; }
+
+        .glass-nav { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        .glass-card {
+            background: linear-gradient(180deg, rgba(30, 41, 59, 0.6) 0%, rgba(15, 23, 42, 0.6) 100%);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            transition: all 0.3s ease;
+        }
+
+        /* Efecto Hover Glow sutil */
+        .glass-card:hover {
+            border-color: rgba(255,255,255,0.2);
+            transform: translateY(-2px); /* Movimiento muy pequeño */
+            box-shadow: 0 10px 20px -5px rgba(0, 0, 0, 0.3);
+        }
+    </style>
+</head>
+<body class="text-slate-200 min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <nav class="glass-nav sticky top-0 z-50 w-full">
+        <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+
+            <div class="flex items-center gap-3">
+                <a href="{{ url_for('home') }}" class="hover:opacity-80 transition-opacity">
+                    <img src="{{ url_for('static', filename='imagenes/logo_empresa.png') }}"
+                         alt="Eonus Tech"
+                         class="h-10 w-auto object-contain">
+                </a>
+            </div>
+
+            <div class="flex items-center gap-6">
+                <div class="hidden md:flex flex-col text-right mr-2">
+                    <p class="text-sm font-semibold text-white leading-none mb-1">{{ current_user.nombre_usu }}</p>
+                    <p class="text-xs text-blue-400 font-medium bg-blue-500/10 px-2 py-0.5 rounded-full inline-block self-end border border-blue-500/20">
+                        {% if current_user.admin %} ADMIN {% else %} TEAM {% endif %}
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 rounded-full bg-slate-800 border border-slate-600 flex items-center justify-center text-slate-300 font-bold shadow-inner">
+                        {{ current_user.nombre_usu[0]|upper }}
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="group relative w-10 h-10 flex items-center justify-center rounded-xl hover:bg-red-500/10 transition-colors border border-transparent hover:border-red-500/20" title="Cerrar Sesión">
+                        <i class="fa-solid fa-power-off text-slate-400 group-hover:text-red-400 transition-colors"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-grow flex flex-col items-center justify-center p-6 relative max-w-7xl mx-auto w-full">
+
+        <div class="text-center mb-12 mt-4 animate-fade-in relative">
+            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-blue-600/20 rounded-full blur-[80px] -z-10"></div>
+
+            <p class="text-blue-400 font-medium mb-3 tracking-wider text-xs uppercase font-bold">Panel de Control</p>
+            <h1 class="text-4xl md:text-5xl font-extrabold text-white mb-4 tracking-tight">
+                Hola, <span class="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-cyan-400 to-emerald-400">{{ current_user.nombre_usu }}</span>
+            </h1>
+            <p class="text-lg text-slate-400 font-light max-w-xl mx-auto">
+                ¿Qué gestión te gustaría realizar hoy?
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full animate-fade-in">
+
+            <a href="{{ url_for('consultarClientes') }}" class="glass-card rounded-3xl p-8 relative overflow-hidden group h-64 flex flex-col justify-between">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-blue-500/20 rounded-full blur-2xl group-hover:bg-blue-500/30 transition-all duration-500"></div>
+
+                <div class="w-12 h-12 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-users text-xl text-blue-400"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-white mb-1 group-hover:text-blue-300 transition-colors">Clientes</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Base de datos CRM.</p>
+                </div>
+
+                <div class="absolute bottom-8 right-8 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                    <i class="fa-solid fa-arrow-right text-blue-400"></i>
+                </div>
+            </a>
+
+            <a href="{{ url_for('todos_proyectos', estado='2')}}" class="glass-card rounded-3xl p-8 relative overflow-hidden group h-64 flex flex-col justify-between border-l-4 border-l-purple-500/50">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-purple-500/20 rounded-full blur-2xl group-hover:bg-purple-500/30 transition-all duration-500"></div>
+
+                <div class="w-12 h-12 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-layer-group text-xl text-purple-400"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-white mb-1 group-hover:text-purple-300 transition-colors">Proyectos</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Gestión de desarrollo.</p>
+                </div>
+
+                <div class="absolute bottom-8 right-8 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                    <i class="fa-solid fa-arrow-right text-purple-400"></i>
+                </div>
+            </a>
+
+            <a href="{{ url_for('consultarFacturas') }}" class="glass-card rounded-3xl p-8 relative overflow-hidden group h-64 flex flex-col justify-between">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-500/20 rounded-full blur-2xl group-hover:bg-emerald-500/30 transition-all duration-500"></div>
+
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300">
+                    <i class="fa-solid fa-file-invoice-dollar text-xl text-emerald-400"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-white mb-1 group-hover:text-emerald-300 transition-colors">Facturación</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Control de ingresos.</p>
+                </div>
+
+                <div class="absolute bottom-8 right-8 opacity-0 -translate-x-4 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                    <i class="fa-solid fa-arrow-right text-emerald-400"></i>
+                </div>
+            </a>
+
+            <a href="#" class="glass-card rounded-3xl p-8 relative overflow-hidden group h-64 flex flex-col justify-between cursor-not-allowed opacity-70">
+                <div class="absolute -right-8 -top-8 w-32 h-32 bg-pink-500/10 rounded-full blur-2xl"></div>
+
+                <div class="w-12 h-12 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center mb-4">
+                    <i class="fa-solid fa-wand-magic-sparkles text-xl text-pink-400"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold text-white mb-1">Herramientas IA</h3>
+                    <p class="text-slate-400 text-sm leading-relaxed">Próximamente.</p>
+                </div>
+
+                <span class="absolute top-6 right-6 bg-slate-800 text-slate-400 text-[10px] font-bold px-2 py-1 rounded border border-slate-700">DEV</span>
+            </a>
+
+        </div>
+
+        <footer class="mt-16 text-slate-500 text-xs font-medium">
+            &copy; 2025 Eonus Tech Systems.
+        </footer>
+
+    </main>
+</body>
+</html>

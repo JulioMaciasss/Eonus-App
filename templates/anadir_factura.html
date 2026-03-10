@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Registrar Factura</title>
+
+    <script src="{{ url_for('static', filename='js/tailwind.js') }}"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/fontawesome.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-dark.css') }}">
+    <script src="{{ url_for('static', filename='js/flatpickr.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/flatpickr-es.js') }}"></script>
+
+    <script>
+        tailwind.config = { theme: { extend: { animation: { 'fade-in': 'fadeIn 0.4s ease-out' }, keyframes: { fadeIn: { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } } } } } }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .bg-tech { background-color: #0f172a; background-image: radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), radial-gradient(at 50% 0%, hsla(225,39%,30%,0.5) 0, transparent 50%); background-attachment: fixed; }
+        .input-tech { background-color: rgba(15, 23, 42, 0.6); border: 1px solid #334155; color: white; padding: 0.75rem; border-radius: 0.5rem; width: 100%; transition: all 0.2s; }
+        .input-tech:focus { border-color: #3b82f6; outline: none; ring: 2px solid rgba(59, 130, 246, 0.2); }
+        .flatpickr-calendar.dark { background: #1e293b !important; border: 1px solid #334155 !important; }
+        select option { background-color: #0f172a; color: white; }
+    </style>
+</head>
+<body class="bg-tech text-white min-h-screen flex items-center justify-center p-4">
+
+    <div class="w-full max-w-lg bg-slate-800/50 border border-slate-700 rounded-2xl p-8 shadow-2xl backdrop-blur-xl relative animate-fade-in">
+
+        <div class="flex justify-between items-center mb-6 border-b border-slate-700 pb-4">
+            <h2 class="text-2xl font-bold text-white">Nueva <span class="text-blue-400">Factura</span></h2>
+            <div class="flex gap-4">
+                <a href="{{ url_for('home') }}" class="text-slate-400 hover:text-blue-400 transition" title="Inicio">
+                    <i class="fa-solid fa-house text-xl"></i>
+                </a>
+                <a href="{{ url_for('consultarFacturas') }}" class="text-slate-400 hover:text-white transition" title="Cancelar">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </a>
+            </div>
+        </div>
+
+        <form method="POST" action="" enctype="multipart/form-data">
+            <div class="space-y-5">
+
+                <div class="grid grid-cols-2 gap-4">
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="tipo" value="1" class="peer hidden" checked>
+                        <div class="bg-slate-900 border border-slate-600 text-center py-3 rounded-xl peer-checked:bg-emerald-600 peer-checked:border-emerald-500 peer-checked:text-white transition text-slate-400 font-bold hover:bg-slate-800 hover:border-slate-500">
+                            <i class="fa-solid fa-arrow-trend-up mr-1"></i> INGRESO
+                        </div>
+                    </label>
+                    <label class="cursor-pointer relative">
+                        <input type="radio" name="tipo" value="0" class="peer hidden">
+                        <div class="bg-slate-900 border border-slate-600 text-center py-3 rounded-xl peer-checked:bg-red-600 peer-checked:border-red-500 peer-checked:text-white transition text-slate-400 font-bold hover:bg-slate-800 hover:border-slate-500">
+                            <i class="fa-solid fa-arrow-trend-down mr-1"></i> GASTO
+                        </div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Nº Referencia</label>
+                        <input type="text" name="num_refFactura" class="input-tech" placeholder="Ej: F-2024-001" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Fecha Emisión</label>
+                        <div class="relative">
+                            <input type="text" name="fecha_emision" class="input-tech datepicker pr-10" placeholder="Seleccionar..." required>
+                            <i class="fa-regular fa-calendar absolute right-3 top-3 text-slate-500 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Concepto / Descripción</label>
+                    <input type="text" name="concepto_Fact" class="input-tech" placeholder="Ej: Consultoría web, Compra de servidor..." required>
+                </div>
+
+                <!-- PROYECTO (Opcional): versión limpia -->
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-bold text-slate-400 uppercase">Asignar a Proyecto (Opcional)</label>
+                    </div>
+
+                    {% if proyectos and proyectos|length > 0 %}
+                        <div class="relative">
+                            <select name="idproyecto" class="input-tech appearance-none cursor-pointer pr-10">
+                                <option value="">-- General (Sin Proyecto) --</option>
+                                {% for p in proyectos %}
+                                    <option value="{{ p[0] }}">{{ p[2] }} - {{ p[1] }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                                <i class="fa-solid fa-chevron-down text-xs"></i>
+                            </div>
+                        </div>
+                        <p class="text-[10px] text-slate-500 mt-1">Si eliges proyecto, se vincula automáticamente a su empresa.</p>
+                    {% else %}
+                        <div class="mt-2 flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-slate-700 bg-slate-900/40">
+                            <div class="flex items-center gap-2 text-slate-400 text-xs">
+                                <i class="fa-regular fa-circle-dot text-slate-500"></i>
+                                <span>No hay proyectos creados para asociar.</span>
+                            </div>
+
+                            <!-- Ajusta esta ruta a la tuya real de "crear proyecto" -->
+                            <a href="{{ url_for('todos_proyectos') }}"
+                               class="text-xs text-blue-400 hover:text-blue-300 transition font-bold whitespace-nowrap">
+                                <i class="fa-solid fa-plus mr-1"></i> Crear proyecto
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 items-end">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Importe Total (€)</label>
+                        <input type="number" step="0.01" name="precio_total" class="input-tech font-bold text-white text-lg" placeholder="0.00" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Archivo PDF</label>
+                        <input type="file" name="archivo_pdf" accept=".pdf, .png, .jpg"
+                               class="block w-full text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-slate-700 file:text-white hover:file:bg-slate-600 cursor-pointer">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl shadow-lg mt-4 transition transform hover:scale-[1.02]">
+                    <i class="fa-solid fa-save mr-2"></i> Guardar Factura
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            flatpickr(".datepicker", {
+                locale: "es",
+                dateFormat: "Y-m-d",
+                altInput: true,
+                altFormat: "j F, Y",
+                allowInput: true
+            });
+        });
+    </script>
+</body>
+</html>
